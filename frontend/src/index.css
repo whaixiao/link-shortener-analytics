@@ -3,3 +3,23 @@
 body {
   @apply bg-zinc-950 text-zinc-50 min-h-screen antialiased;
 }
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@utility animate-in {
+  animation: enter 0.4s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -6,7 +6,9 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-client = AsyncIOMotorClient(settings.MONGO_URI)
+# tz_aware: las fechas se leen con zona horaria (UTC). Sin ello salen "ingenuas" y el navegador
+# las interpreta en hora local, desplazando el día mostrado.
+client = AsyncIOMotorClient(settings.MONGO_URI, tz_aware=True)
 db = client[settings.DATABASE_NAME]
 
 

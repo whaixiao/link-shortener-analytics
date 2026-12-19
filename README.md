@@ -85,6 +85,13 @@ pnpm dev
 
 Abre `http://localhost:5173`.
 
+## ☁️ Despliegue
+
+- **Base de datos**: [MongoDB Atlas](https://www.mongodb.com/atlas) (clúster M0 gratuito). En *Network Access* hay que permitir `0.0.0.0/0`, porque Render no tiene IP fija.
+- **Backend**: [Render](https://render.com) (plan gratuito) con el `Dockerfile` y el blueprint [`render.yaml`](render.yaml). Al crear el *Blueprint* pide `MONGO_URI` (la cadena de conexión de Atlas); no se guarda en el repo. En el plan gratuito el servicio se duerme tras 15 min sin tráfico y la primera petición tarda unos 50 s.
+- **Frontend**: GitHub Pages, desplegado por [`pages.yml`](.github/workflows/pages.yml) en cada push a `master`. Necesita la variable de repositorio `VITE_API_URL` (*Settings → Secrets and variables → Actions → Variables*) con la URL pública del backend. Mientras no exista, el despliegue se omite.
+- **CORS**: el backend solo acepta peticiones del dominio configurado en `CORS_ORIGINS` (en `render.yaml` ya apunta a `https://whaixiao.github.io`).
+
 ## 🧪 Tests
 
 ```bash

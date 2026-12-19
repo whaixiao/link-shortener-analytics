@@ -1,0 +1,18 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: link-shortener-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      # Cadena de conexión de MongoDB Atlas: se pide al crear el servicio (no se guarda en el repo)
+      - key: MONGO_URI
+        sync: false
+      - key: DATABASE_NAME
+        value: link_shortener
+      # Origen del frontend publicado en GitHub Pages (solo el dominio, sin ruta)
+      - key: CORS_ORIGINS
+        value: https://whaixiao.github.io

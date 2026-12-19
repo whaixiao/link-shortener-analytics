@@ -1,29 +1,117 @@
-# 🔗 LinkAnalytics Dashboard
+# 🔗 LinkAnalytics
 
-Una aplicación Fullstack moderna para acortar URLs y visualizar analíticas de tráfico en tiempo real. 
+[![CI](https://github.com/whaixiao/link-shortener-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/whaixiao/link-shortener-analytics/actions/workflows/ci.yml)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
 
-Este proyecto destaca por una interfaz fluida y un manejo de estado avanzado en el cliente, apoyado por una API robusta y rápida.
+Acortador de URLs fullstack con un panel de analíticas: cada clic se registra en segundo plano y se muestra agrupado por día, dispositivo, navegador y origen del tráfico.
 
-![Captura de pantalla del Dashboard](ruta-a-tu-imagen/dashboard.png) ## 🚀 Características Principales
+## ✨ Funcionalidades
 
-* **Acortador instantáneo:** Generación de enlaces cortos con validación de URLs.
-* **Dashboard de Analíticas:** Visualización interactiva de clics a lo largo del tiempo usando gráficos dinámicos.
-* **Historial Persistente:** Almacenamiento local (LocalStorage) de los últimos enlaces generados para no perder el tracking al cerrar la pestaña.
-* **UI/UX Moderna:** Diseño oscuro (Dark Mode), totalmente responsivo y con animaciones de entrada.
+- **Enlaces cortos al instante** con códigos aleatorios generados con `secrets` (no predecibles).
+- **Alias personalizados** (`/mi-enlace`), con validación y detección de alias ya usados o reservados.
+- **Redirección rápida**: el clic se guarda con `BackgroundTasks`, así el usuario no espera a la base de datos.
+- **Panel de analíticas**: clics totales, media diaria, gráfica temporal (rellenando los días sin clics) y desglose por dispositivo, navegador y referer.
+- **Privacidad**: no se guarda la IP del visitante, solo datos agregables.
+- **Historial local** de los últimos 10 enlaces creados, con copiar, ver analíticas y borrar.
+- **Interfaz accesible y responsive**: etiquetas para lectores de pantalla, `aria-live` para mensajes, y respeto a `prefers-reduced-motion`.
 
-## 💻 Tecnologías Utilizadas
+## 🏗️ Arquitectura
 
-El proyecto está diseñado con un fuerte enfoque en el desarrollo de interfaces modernas y tipado estricto, utilizando un backend ligero para la gestión de datos.
+```
+┌──────────────┐   REST (JSON)   ┌──────────────┐   Motor (async)   ┌──────────┐
+│ React + Vite │ ──────────────▶ │   FastAPI    │ ────────────────▶ │ MongoDB  │
+│  TypeScript  │                 │  + Pydantic  │                   │ urls     │
+└──────────────┘                 └──────────────┘                   │ clicks   │
+                                        ▲                           └──────────┘
+             visitante ── GET /{code} ──┘  302 → URL original
+```
 
-### Frontend
-* **React 18** + **TypeScript**: Arquitectura de componentes y tipado estricto.
-* **Vite**: Empaquetador ultra rápido.
-* **Tailwind CSS v4**: Estilizado mediante clases de utilidad y variables CSS nativas.
-* **Recharts**: Renderizado de gráficos SVG para las métricas.
-* **React Router DOM**: Navegación SPA fluida.
-* **Lucide React**: Sistema de iconografía.
+- `urls`: un documento por enlace, con un **índice único** en `short_code`. Así evita duplicados aunque lleguen peticiones a la vez.
+- `clicks`: un documento por visita (`timestamp`, `device`, `browser`, `referrer`), con índice en `(short_code, timestamp)`. Las analíticas se calculan con *aggregation pipelines*.
 
-### Backend (Fundamento)
-* **Python** + **FastAPI**: Endpoints asíncronos y documentación automática (Swagger).
-* **MongoDB** + **Motor**: Base de datos NoSQL con driver asíncrono.
-* **Pydantic**: Validación de datos y esquemas.
+### API
+
+| Método | Ruta | Descripción |
+| :-- | :-- | :-- |
+| `POST` | `/api/shorten` | Crea un enlace. Body: `{ "original_url": "https://...", "custom_code": "opcional" }` |
+| `GET` | `/api/analytics/{code}` | Métricas del enlace |
+| `GET` | `/{code}` | Redirige a la URL original y registra el clic |
+| `GET` | `/health` | Comprobación de estado |
+
+La documentación interactiva (Swagger) está en `http://localhost:8000/docs`.
+
+## 🚀 Puesta en marcha
+
+### Requisitos
+- Docker (recomendado) **o** Python 3.12 + MongoDB
+- Node.js 22+ y pnpm
+
+### 1. Backend + MongoDB con Docker
+
+```bash
+docker compose up --build
+```
+
+<details>
+<summary>Sin Docker</summary>
+
+```bash
+cd backend
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env                              # ajusta MONGO_URI si hace falta
+python -m app.main
+```
+</details>
+
+### 2. Frontend
+
+```bash
+cd frontend
+cp .env.example .env
+pnpm install
+pnpm dev
+```
+
+Abre `http://localhost:5173`.
+
+## 🧪 Tests
+
+```bash
+# Backend (usa mongomock, no necesita MongoDB)
+cd backend && pip install -r requirements-dev.txt && python -m pytest
+
+# Frontend
+cd frontend && pnpm lint && pnpm test && pnpm build
+```
+
+GitHub Actions ejecuta todo esto en cada push y pull request.
+
+## 📁 Estructura
+
+```
+backend/
+  app/
+    main.py        # App FastAPI, CORS, ciclo de vida
+    routes.py      # Endpoints
+    models.py      # Esquemas Pydantic
+    database.py    # Cliente Motor e índices
+    utils.py       # Códigos cortos y parseo de User-Agent
+  tests/
+frontend/
+  src/
+    components/    # Formulario de acortado + historial
+    pages/         # Dashboard de analíticas
+    api/           # Cliente axios y manejo de errores
+    lib/           # Lógica pura (con tests)
+```
+
+## 🗺️ Próximas mejoras
+
+- Autenticación para que cada usuario gestione sus enlaces desde el servidor
+- Caducidad de enlaces y código QR
+- Geolocalización por país sin almacenar la IP

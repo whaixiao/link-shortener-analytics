@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +21,8 @@ WINDOWS_EDGE = (
 
 @pytest.fixture
 def client(monkeypatch):
-    db = AsyncMongoMockClient()["test"]
+    # tz_aware igual que el cliente real de producción (ver app/database.py)
+    db = AsyncMongoMockClient(tz_aware=True)["test"]
     asyncio.run(db.urls.create_index("short_code", unique=True))
     monkeypatch.setattr(database, "db", db)
     # Sin "with": no se ejecuta el lifespan, que conectaría a un MongoDB real
@@ -93,3 +95,14 @@ def test_parse_user_agent(ua, expected):
 def test_referrer_domain():
     assert referrer_domain(None) == "Directo"
     assert referrer_domain("https://www.google.com/search?q=x") == "www.google.com"
+
+
+def test_created_at_lleva_zona_horaria(client):
+    code = shorten(client).json()["short_code"]
+    created_at = client.get(f"/api/analytics/{code}").json()["created_at"]
+    # Sin zona horaria el navegador lo interpretaría en hora local y podría mostrar otro día
+    assert datetime.fromisoformat(created_at.replace("Z", "+00:00")).utcoffset() is not None
+
+
+def test_cliente_mongo_devuelve_fechas_con_zona_horaria():
+    assert database.client.codec_options.tz_aware is True

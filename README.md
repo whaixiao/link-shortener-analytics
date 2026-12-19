@@ -9,6 +9,12 @@
 
 Acortador de URLs fullstack con un panel de analíticas: cada clic se registra en segundo plano y se muestra agrupado por día, dispositivo, navegador y origen del tráfico.
 
+| Acortador e historial | Panel de analíticas |
+| :---: | :---: |
+| ![Formulario con alias personalizado e historial de enlaces](docs/screenshots/link-shortener-form.png) | ![Dashboard con clics por día, dispositivos, navegadores y origen del tráfico](docs/screenshots/link-shortener-dashboard.png) |
+
+<sub>Capturas con datos de ejemplo.</sub>
+
 ## ✨ Funcionalidades
 
 - **Enlaces cortos al instante** con códigos aleatorios generados con `secrets` (no predecibles).
